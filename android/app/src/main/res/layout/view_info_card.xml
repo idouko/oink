@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <TextView
+        style="@style/OinkSectionTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="连接信息" />
+
+    <TextView
+        android:id="@+id/ipText"
+        style="@style/OinkBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="正在获取本机地址…" />
+
+    <TextView
+        style="@style/OinkCaption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="连接令牌" />
+
+    <EditText
+        android:id="@+id/tokenInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_input"
+        android:hint="4–16 位字母数字"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:maxLength="16"
+        android:padding="12dp"
+        android:singleLine="true"
+        android:textColor="@color/oink_text"
+        android:textColorHint="@color/oink_muted"
+        android:textSize="16sp" />
+
+    <TextView
+        style="@style/OinkCaption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="修改后需重启生效" />
+</LinearLayout>

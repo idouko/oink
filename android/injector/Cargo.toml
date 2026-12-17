@@ -1,0 +1,21 @@
+[package]
+name = "oink-android-injector"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Android uinput 注入辅助进程：把 Oink Android NDJSON 事件写成虚拟鼠标/键盘输入"
+
+[[bin]]
+name = "oink-injector"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"

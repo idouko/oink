@@ -181,7 +181,17 @@ impl Node {
         // are needed before the new members can exchange the missing catalog.
         // Persist their join binding without inventing or replacing a saved list.
         let catalog = if initiator.0 == self.id() {
-            Some(store::load(&self.inner.data_dir, source)?.ok_or_else(|| failure("pre-join catalog unavailable"))?)
+            let stored = store::load(&self.inner.data_dir, source)?;
+            Some(match stored {
+                Some(catalog) => catalog,
+                // A source group can have no catalog of its own yet when it was
+                // itself formed by a merge whose target catalog was not saved.
+                // The retained source catalog is still a valid handoff base, and
+                // refusing it here would leave the pending projection stuck
+                // forever (and block C0 admission behind it).
+                None => awaiting_catalog(&self.inner.data_dir, source)?
+                    .ok_or_else(|| failure("pre-join catalog unavailable"))?,
+            })
         } else {
             None
         };

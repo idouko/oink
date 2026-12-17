@@ -637,6 +637,7 @@ impl Owner {
                 beacon_interval: Duration::from_secs(2),
                 beacon_ports: config.beacon_ports,
                 mdns: config.mdns,
+                unicast_beacons: config.unicast_beacons,
             },
             self.advert.subscribe(),
             sightings,

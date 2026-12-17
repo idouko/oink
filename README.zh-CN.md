@@ -34,6 +34,9 @@ Oink 是 Oink Is Not only a KVM 的缩写，是一款在多台 Windows 和 Mac �
 
 ## 常见问题
 
+**可以把键鼠共享给 Android 设备吗？**\
+实验性支持：Android 端可运行原生 Oink 协议节点（`android/node`），由 Oink 桌面端自动发现、配对并共享键鼠；支持 root（`/dev/uinput`）与免 root 无障碍模式（无障碍手势 + Oink 输入法 + 悬浮光标），以及手势和多设备组。见 [android/README.md](android/README.md)。
+
 **Oink 是基于 Deskflow 或兼容 Deskflow 的吗？**\
 不是。Oink 是完全从零开始的项目，使用自研的对等（非客户端-服务端）协议，不兼容其他软件 KVM。
 

@@ -43,6 +43,8 @@ pub fn language(value: UiLanguage) -> &'static str {
     }
     #[cfg(windows)]
     let system = preferred_language();
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let system = String::new();
     match value.resolve(&system) {
         UiLanguage::SimplifiedChinese => "zh-Hans",
         UiLanguage::Japanese => "ja",

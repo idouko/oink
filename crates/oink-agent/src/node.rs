@@ -40,6 +40,9 @@ pub enum Profile {
     /// No clipboard, drag and drop, Cloud Files, audio, local IPC, tray, reports,
     /// native surfaces or pairing; it uses only an identity exported by its owner.
     Prelogin,
+    /// An Android device: input injection, pairing, displays, layout and
+    /// clipboard, but no desktop audio/report owners and no native desktop services.
+    Android,
 }
 
 /// The components a [`Profile`] installs.
@@ -48,8 +51,17 @@ pub(crate) struct Components {
     /// Clipboard, drag and drop, file cache and Cloud Files.
     pub content: bool,
     pub audio: bool,
-    /// Layout projection/preview, wallpaper, layout profiles, notifications.
+    /// Layout projection/preview, layout profiles, notifications.
     pub companions: bool,
+    /// Wallpaper thumbnails for the shared layout. Kept separate from the
+    /// desktop-only companions so a phone can publish its wallpaper without
+    /// installing projection, notifications or power owners.
+    pub wallpaper: bool,
+    /// Cursor trail rendering, where the platform provides a renderer.
+    pub trail: bool,
+    /// Layout profile catalog synchronization, independent of the local display
+    /// implementation so mobile backends can join merged desktop groups.
+    pub layout_profiles: bool,
     /// Pairing with devices outside the roster.
     pub pairing: bool,
     /// Telemetry/crash report store and uploads.
@@ -64,6 +76,9 @@ impl Profile {
                 content: true,
                 audio: true,
                 companions: true,
+                wallpaper: true,
+                trail: true,
+                layout_profiles: true,
                 pairing: true,
                 reports: true,
                 create_identity: true,
@@ -72,9 +87,24 @@ impl Profile {
                 content: false,
                 audio: false,
                 companions: false,
+                wallpaper: false,
+                trail: false,
+                layout_profiles: false,
                 pairing: false,
                 reports: false,
                 create_identity: false,
+            },
+            Self::Android => Components {
+                content: true,
+                audio: false,
+                // No layout projection or desktop notifications on a phone.
+                companions: false,
+                wallpaper: true,
+                trail: true,
+                layout_profiles: true,
+                pairing: true,
+                reports: false,
+                create_identity: true,
             },
         }
     }
@@ -289,6 +319,13 @@ impl Node {
         Ok(node)
     }
 
+    /// The Android backend: desktop native services are not available, and the
+    /// content/audio/report owners are not offered. Pairing and input routing
+    /// use the normal protocol, so a desktop Oink can discover and pair it.
+    pub async fn start_mobile(opts: NodeOptions) -> anyhow::Result<Self> {
+        Self::start_with_profile(opts, false, Profile::Android).await
+    }
+
     /// The same pre-login assembly against fake platform backends (tests).
     #[cfg(debug_assertions)]
     pub async fn start_prelogin_with_fake_platform(mut opts: NodeOptions) -> anyhow::Result<Self> {
@@ -323,7 +360,11 @@ impl Node {
     }
 
     async fn start_with_services(opts: NodeOptions, native_services: bool) -> anyhow::Result<Self> {
-        let node = Self::prepare_with_services(opts, native_services).context("prepare backend")?;
+        Self::start_with_profile(opts, native_services, Profile::User).await
+    }
+
+    async fn start_with_profile(opts: NodeOptions, native_services: bool, profile: Profile) -> anyhow::Result<Self> {
+        let node = Self::prepare_profile(opts, native_services, profile).context("prepare backend")?;
         if lock(&node.inner.group_unreadable).is_none() {
             node.start_sharing().await.context("start backend sharing")?;
         }

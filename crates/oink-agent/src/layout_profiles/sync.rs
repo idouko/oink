@@ -104,11 +104,13 @@ impl Node {
                 let join = super::join::read(&self.inner.data_dir, &id)?
                     .ok_or_else(|| ProfileError::new(ErrorCode::NotMember, "Join not accepted locally"))?;
                 let source = wire::read_catalog(message.catalog().map_err(wire::invalid)?)?;
-                if join.acceptor.0 != self.id()
-                    || join.initiator.0 != peer
-                    || join.target.0 != group
-                    || join.source != source.group
-                {
+                // A merge can legitimately hand off a retained catalog from an
+                // earlier source group when the immediately preceding group was
+                // itself formed without saving its own catalog (see join.rs's
+                // awaiting_catalog fallback). Authenticating the join binding
+                // and the source/target member rosters below is sufficient; the
+                // retained catalog's group key need not equal join.source.
+                if join.acceptor.0 != self.id() || join.initiator.0 != peer || join.target.0 != group {
                     return Err(ProfileError::new(ErrorCode::NotMember, "Join participant mismatch"));
                 }
                 let current = store::load(&self.inner.data_dir, group.into())?

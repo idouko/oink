@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Oink</string>
+    <string name="accessibility_label">Oink 无障碍键鼠</string>
+    <string name="accessibility_description">通过局域网或 ADB 接收电脑的键鼠事件，使用悬浮光标、触摸手势与输入法操作本机（免 root）。</string>
+    <string name="ime_label">Oink 键鼠输入法</string>
+</resources>

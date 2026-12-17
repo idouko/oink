@@ -1,0 +1,15 @@
+[package]
+name = "oink-kbshare-host"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "把本机截获的键鼠事件转发到 Android 设备（Oink NDJSON 协议）"
+
+[[bin]]
+name = "oink-kbshare-host"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+oink-input = { path = "../../crates/oink-input" }

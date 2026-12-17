@@ -1,0 +1,8 @@
+.gradle/
+local.properties
+build/
+app/build/
+app/src/main/assets/oink-android-node
+app/src/main/assets/oink-injector
+host/target/
+injector/target/

@@ -28,6 +28,11 @@ mod windows;
 #[cfg(windows)]
 use windows as platform;
 
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(target_os = "android")]
+use android as platform;
+
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -585,7 +590,7 @@ fn over_pixel(dst: u32, src: u32) -> u32 {
 /// 每帧最长间隔：平台不知道刷新率时按 60 Hz。
 pub(crate) const DEFAULT_FRAME: Duration = Duration::from_micros(16_667);
 
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "macos", windows, target_os = "android")))]
 mod platform {
     use super::*;
 
@@ -602,7 +607,7 @@ mod platform {
     pub(crate) struct Backend;
 
     impl Backend {
-        pub(crate) fn new() -> Option<Self> {
+        pub(crate) fn new(_: Arc<crate::diagnostics::Health>) -> Option<Self> {
             None
         }
         pub(crate) fn set_displays(&mut self, _: &[DisplayInfo]) {}

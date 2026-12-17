@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.oink.android'
+    compileSdk 36
+    buildToolsVersion '36.1.0'
+
+    defaultConfig {
+        applicationId 'com.oink.android'
+        minSdk 24
+        targetSdk 28
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// 构建 APK 前把已编译的注入进程同步进 assets/（需先构建 android/injector）
+tasks.register('syncInjector', Copy) {
+    def src = file('../injector/target/armv7-linux-androideabi/release/oink-injector')
+    onlyIf { src.exists() }
+    from src
+    into file('src/main/assets')
+}
+
+tasks.register('syncNode', Copy) {
+    def src = file('../../target/armv7-linux-androideabi/release/oink-android-node')
+    onlyIf { src.exists() }
+    from src
+    into file('src/main/assets')
+}
+
+tasks.named('preBuild') {
+    dependsOn 'syncInjector'
+    dependsOn 'syncNode'
+}
+
+// 工作区位于会生成 macOS AppleDouble（._*）元数据的磁盘上，
+// Android 资源解析会把 `._drawable` 之类的文件误当作目录。构建前清理它们。
+def cleanAppleDouble = { File dir ->
+    if (dir.exists()) {
+        dir.eachFileRecurse { f ->
+            if (f.name.startsWith('._')) {
+                f.delete()
+            }
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    task.doFirst {
+        cleanAppleDouble(file('src/main'))
+        cleanAppleDouble(layout.buildDirectory.asFile.get())
+    }
+}

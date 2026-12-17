@@ -3200,6 +3200,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "oink-android-node"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "oink-agent",
+ "oink-clipboard",
+ "oink-display",
+ "oink-foundation",
+ "oink-input",
+ "oink-network",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "oink-audio"
 version = "0.3.7"
 dependencies = [

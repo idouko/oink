@@ -34,6 +34,9 @@ This project does not accept pull requests without context, because there is no 
 
 ## FAQ
 
+**Can I share my keyboard and mouse with an Android device?**\
+Experimental support: the Android app can run a native Oink protocol node (`android/node`) discovered, paired and controlled by the Oink desktop app, with root mode (`/dev/uinput`) and non-root accessibility mode (AccessibilityService gestures + Oink IME + overlay cursor), gestures, and multi-device groups. See [android/README.md](android/README.md).
+
 **Is Oink based on, or compatible with, Deskflow?**\
 No. Oink is a project started completely from scratch. It uses its own peer-to-peer (not client–server) protocol and is not compatible with other software KVMs.
 

@@ -65,7 +65,7 @@ impl Node {
         })
         .await
         .context("bind backend network")?;
-        if self.inner.native_surfaces {
+        if self.inner.native_surfaces && components.trail {
             if let Some(trail) = oink_locator::CursorTrail::platform() {
                 let _ = self.inner.cursor_trail.set(trail);
             }
@@ -84,13 +84,15 @@ impl Node {
             )
         });
         let audio_port = components.audio.then(|| links.register(crate::streams::audio::KINDS));
-        let companions = components.companions.then(|| {
-            (
-                links.register(crate::streams::projection::KINDS),
-                links.register(crate::streams::wallpaper::KINDS),
-                links.register(&[oink_protocol::frame::StreamKind::LayoutProfilesV3]),
-            )
-        });
+        let companions = components
+            .companions
+            .then(|| links.register(crate::streams::projection::KINDS));
+        let wallpaper_port = components
+            .wallpaper
+            .then(|| links.register(crate::streams::wallpaper::KINDS));
+        let profiles_port = components
+            .layout_profiles
+            .then(|| links.register(&[oink_protocol::frame::StreamKind::LayoutProfilesV3]));
         let diagnostics_port = links.register(crate::streams::diagnostics::KINDS);
         self.inner
             .links
@@ -273,14 +275,18 @@ impl Node {
         if let Some(cache_port) = cache_port {
             tasks.push(crate::cache::start(self.clone(), cache_port));
         }
-        if let Some((projection_port, wallpaper_port, profiles_port)) = companions {
+        if let Some(projection_port) = companions {
             tasks.push(
                 crate::projection::start(self.clone(), projection_port, self.inner.native_surfaces)
                     .context("start projection owner")?,
             );
+        }
+        if let Some(wallpaper_port) = wallpaper_port {
             tasks.push(
                 crate::wallpaper::start_link_runtime(self.clone(), wallpaper_port).context("start wallpaper owner")?,
             );
+        }
+        if let Some(profiles_port) = profiles_port {
             tasks.push(crate::layout_profiles::sync::start(self.clone(), profiles_port));
         }
         let (diagnostics, diagnostics_task) =
@@ -380,7 +386,13 @@ impl crate::config_module::ConfigApplication for Application {
 /// backend; the v1 baseline (including the clipboard decoder) stays offered.
 fn offer_profile(components: super::Components) -> oink_network::negotiation::OfferProfile {
     let mut profile = application_profile();
-    if components.content && components.audio && components.companions && components.pairing {
+    if components.content
+        && components.audio
+        && components.companions
+        && components.wallpaper
+        && components.trail
+        && components.pairing
+    {
         return profile;
     }
     let mut removed: Vec<&str> = Vec::new();
@@ -396,22 +408,27 @@ fn offer_profile(components: super::Components) -> oink_network::negotiation::Of
         removed.extend(oink_audio::negotiation::CAPABILITIES);
         profile.audio = Vec::new();
     }
+    if !components.wallpaper {
+        removed.push("oink.wallpaper/1");
+    }
+    if !components.trail {
+        removed.push("oink.input.trail/1");
+    }
     if !components.companions {
         removed.extend([
-            "oink.wallpaper/1",
             "oink.layout.projection/1",
             "oink.layout.preview/1",
-            "oink.layout.profiles/3",
             "oink.layout.topology/1",
             "oink.notify/1",
             "oink.notify.microphone/1",
             "oink.power/1",
-            // No visible windows on the logon desktop: no trail.
-            "oink.input.trail/1",
         ]);
     }
     if !components.pairing {
         removed.push("oink.pairing/1");
+    }
+    if !components.layout_profiles {
+        removed.push("oink.layout.profiles/3");
     }
     profile.capabilities.retain(|c| !removed.contains(&c.as_str()));
     profile

@@ -113,6 +113,8 @@ pub struct DiscoveryConfig {
     /// 广播到这些端口（默认只有正式发现端口与本机发现端口）。
     pub beacon_ports: Vec<u16>,
     pub mdns: MdnsMode,
+    /// 额外向本网段主机单播信标，绕过丢弃广播/组播的 AP。
+    pub unicast_beacons: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -372,6 +374,13 @@ async fn send_beacons(
                 targets.push(SocketAddr::new(IpAddr::V4(b), *p));
             }
         }
+        if cfg.unicast_beacons {
+            for ip in local_subnet_hosts() {
+                for p in &cfg.beacon_ports {
+                    targets.push(SocketAddr::new(IpAddr::V4(ip), *p));
+                }
+            }
+        }
     }
     targets.sort();
     targets.dedup();
@@ -380,6 +389,43 @@ async fn send_beacons(
             tracing::trace!("信标发送到 {t} 失败：{e}");
         }
     }
+}
+
+/// 本机各 IPv4 网段内可单播的主机地址（跳过自身，最多展开 /22 以内的小网段）。
+fn local_subnet_hosts() -> Vec<Ipv4Addr> {
+    let Ok(list) = if_addrs::get_if_addrs() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for i in list {
+        if i.is_loopback() {
+            continue;
+        }
+        let if_addrs::IfAddr::V4(v4) = i.addr else {
+            continue;
+        };
+        let ip = u32::from(v4.ip);
+        let mask = u32::from(v4.netmask);
+        if mask == 0 || mask == u32::MAX {
+            continue;
+        }
+        let network = ip & mask;
+        let broadcast = network | !mask;
+        if broadcast.saturating_sub(network) > 1022 {
+            continue;
+        }
+        let mut host = network.saturating_add(1);
+        while host < broadcast {
+            let addr = Ipv4Addr::from(host);
+            if addr != v4.ip {
+                out.push(addr);
+            }
+            host = host.saturating_add(1);
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
 }
 
 async fn handle_packet(
@@ -643,6 +689,7 @@ mod tests {
                 beacon_interval: Duration::from_secs(2),
                 beacon_ports: vec![],
                 mdns: MdnsMode::Off,
+                unicast_beacons: false,
             },
             advert_rx,
             tx,
@@ -684,6 +731,7 @@ mod unavailable_beacon_tests {
                 beacon_ports: vec![],
                 beacon_interval: Duration::from_secs(2),
                 mdns: MdnsMode::Off,
+                unicast_beacons: false,
             },
             advert,
             out,

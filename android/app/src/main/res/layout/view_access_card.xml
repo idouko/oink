@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <TextView
+        style="@style/OinkSectionTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="免 root 模式" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/OinkBody"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="无障碍服务" />
+
+        <TextView
+            android:id="@+id/accBadge"
+            style="@style/OinkBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="检测中" />
+
+        <Button
+            android:id="@+id/openAccessibilityButton"
+            style="@style/OinkFlatButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:text="设置" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/OinkBody"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Oink 输入法" />
+
+        <TextView
+            android:id="@+id/imeBadge"
+            style="@style/OinkBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="检测中" />
+
+        <Button
+            android:id="@+id/openImeButton"
+            style="@style/OinkFlatButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:text="设置" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/pickImeButton"
+        style="@style/OinkSecondaryButtonSmall"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="10dp"
+        android:text="切换输入法"
+        android:visibility="gone" />
+
+</LinearLayout>

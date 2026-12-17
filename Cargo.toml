@@ -17,6 +17,7 @@ members = [
     "crates/oink-audio",
     "crates/oink-autostart",
     "apps/oink/src-tauri",
+    "android/node",
     "tests/support",
 ]
 
@@ -47,6 +48,7 @@ oink-autostart = { path = "crates/oink-autostart" }
 
 # 各模块共用的第三方依赖。模块专用的依赖写在各自 crate 的 Cargo.toml 里。
 anyhow = "1"
+base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"

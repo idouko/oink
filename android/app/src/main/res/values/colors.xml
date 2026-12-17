@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oink_bg">#F4F5F7</color>
+    <color name="oink_surface">#FFFFFF</color>
+    <color name="oink_primary">#E9574F</color>
+    <color name="oink_primary_dark">#C6433C</color>
+    <color name="oink_primary_disabled">#F2B9B5</color>
+    <color name="oink_text">#1D2129</color>
+    <color name="oink_muted">#6B7280</color>
+    <color name="oink_border">#E6E8EC</color>
+    <color name="oink_surface_pressed">#F2F3F5</color>
+    <color name="oink_input_bg">#F7F8FA</color>
+    <color name="oink_success">#15803D</color>
+    <color name="oink_success_bg">#E8F6EE</color>
+    <color name="oink_warn">#B45309</color>
+    <color name="oink_warn_bg">#FEF3C7</color>
+    <color name="oink_error">#C62828</color>
+    <color name="oink_error_bg">#FDECEC</color>
+    <color name="oink_code_bg">#FFF2F1</color>
+</resources>

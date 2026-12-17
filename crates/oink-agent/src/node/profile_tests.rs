@@ -17,7 +17,15 @@ fn options(data_dir: &std::path::Path) -> NodeOptions {
 #[test]
 fn user_profile_installs_everything_and_prelogin_only_network_routing_display_input() {
     let user = Profile::User.components();
-    assert!(user.content && user.audio && user.companions && user.pairing && user.reports && user.create_identity);
+    assert!(
+        user.content
+            && user.audio
+            && user.companions
+            && user.layout_profiles
+            && user.pairing
+            && user.reports
+            && user.create_identity
+    );
     let prelogin = Profile::Prelogin.components();
     assert_eq!(
         prelogin,
@@ -25,11 +33,48 @@ fn user_profile_installs_everything_and_prelogin_only_network_routing_display_in
             content: false,
             audio: false,
             companions: false,
+            wallpaper: false,
+            trail: false,
+            layout_profiles: false,
             pairing: false,
             reports: false,
             create_identity: false,
         }
     );
+}
+
+#[test]
+fn android_profile_keeps_layout_profile_sync_without_desktop_companions() {
+    let components = Profile::Android.components();
+    assert!(
+        components.content
+            && !components.companions
+            && components.wallpaper
+            && components.trail
+            && components.layout_profiles
+            && components.pairing
+    );
+    let offer = Node::offer_profile_for(Profile::Android);
+    for required in [
+        "oink.layout.profiles/3",
+        "oink.pairing/1",
+        "oink.input.relative/1",
+        "oink.layout.arrangement/1",
+        "oink.clipboard/1",
+    ] {
+        assert!(offer.capabilities.iter().any(|c| c == required), "{required}");
+    }
+    for absent in [
+        "oink.layout.projection/1",
+        "oink.layout.preview/1",
+        "oink.layout.topology/1",
+        "oink.notify/1",
+    ] {
+        assert!(!offer.capabilities.iter().any(|c| c == absent), "{absent}");
+    }
+    assert!(offer.capabilities.iter().any(|c| c == "oink.wallpaper/1"));
+    assert!(offer.capabilities.iter().any(|c| c == "oink.input.trail/1"));
+    assert!(offer.audio.is_empty());
 }
 
 #[test]

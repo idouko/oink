@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/OinkSectionTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Oink 原生连接" />
+
+        <TextView
+            android:id="@+id/nodeBadge"
+            style="@style/OinkBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="检测中" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/OinkCaption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="供 Mac 版 Oink 自动发现、配对与共享键鼠" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/startNodeButton"
+            style="@style/OinkPrimaryButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="启动节点" />
+
+        <Button
+            android:id="@+id/stopNodeButton"
+            style="@style/OinkSecondaryButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="停止" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/pairingButton"
+        style="@style/OinkSecondaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:text="配对与附近设备" />
+
+    <Button
+        android:id="@+id/overlayButton"
+        style="@style/OinkSecondaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:text="开启悬浮光标轨迹" />
+</LinearLayout>
