@@ -16,14 +16,14 @@ Mac Oink.app ──QUIC/TLS 47470 + 发现 47471──▶ oink-android-node (And
                                                   │ 本机 127.0.0.1:47820 NDJSON
                                                   ├─▶ oink-injector（root uinput：键盘/触摸）
                                                   ├─▶ MouseInjector（root app_process：绝对鼠标事件）
-                                                  ├─▶ 悬浮光标/拖尾服务（127.0.0.1:47840/47841）
+                                                  ├─▶ 悬浮光标/拖尾/投影标线服务（127.0.0.1:47840/47841/47842）
                                                   └─▶ Oink 无障碍服务 + 输入法（免 root）
 ```
 
 - **`android/node`**：原生 Oink 节点（Rust），复用 `oink-agent` 的 `Node`/`ConfigModule` 和 `oink-network` 的发现、配对、QUIC 链路；注册一个 Android 输入后端，把 Oink 的输入事件转发给本机 47820 辅助进程。同时在 `127.0.0.1:47830` 提供控制桥（供 App 内的配对界面使用）。
 - **`android/injector`**：root 辅助进程（uinput），监听 47820；设备名 `oink-virtual-keyboard` / `oink-virtual-touch`。指针不再走 uinput 鼠标，避免 Android 的指针加速导致拖尾、箭头和实际点击分离。
 - **`MouseInjector`**：运行在 App APK 内的 `app_process` 守护进程（监听 47821），把节点坐标转换成 `SOURCE_MOUSE` 的 hover/按键/滚轮事件；因为使用绝对坐标，系统不会再施加指针加速。
-- **悬浮光标服务**：`OinkTrailOverlayService` 同时接收拖尾帧（47840）和软件箭头坐标（47841），两者使用同一坐标系。
+- **悬浮光标服务**：`OinkTrailOverlayService` 同时接收拖尾帧（47840）、软件箭头坐标（47841）和布局投影标线帧（47842），它们使用同一坐标系；布局页点击设备画面时，设备端会用红色标线显示屏幕尺寸与范围。
 - **无障碍服务与 Oink 输入法**：免 root 方式的 47820 执行端，随 APK 安装。
 - **`android/host`**：旧版 Mac NDJSON 宿主，仅用于调试/备用，不参与原生 Oink 节点链路。
 

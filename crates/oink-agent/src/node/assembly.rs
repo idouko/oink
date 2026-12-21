@@ -84,8 +84,8 @@ impl Node {
             )
         });
         let audio_port = components.audio.then(|| links.register(crate::streams::audio::KINDS));
-        let companions = components
-            .companions
+        let projection = components
+            .projection
             .then(|| links.register(crate::streams::projection::KINDS));
         let wallpaper_port = components
             .wallpaper
@@ -275,7 +275,7 @@ impl Node {
         if let Some(cache_port) = cache_port {
             tasks.push(crate::cache::start(self.clone(), cache_port));
         }
-        if let Some(projection_port) = companions {
+        if let Some(projection_port) = projection {
             tasks.push(
                 crate::projection::start(self.clone(), projection_port, self.inner.native_surfaces)
                     .context("start projection owner")?,
@@ -389,9 +389,11 @@ fn offer_profile(components: super::Components) -> oink_network::negotiation::Of
     if components.content
         && components.audio
         && components.companions
+        && components.projection
         && components.wallpaper
         && components.trail
         && components.pairing
+        && components.layout_profiles
     {
         return profile;
     }
@@ -414,15 +416,15 @@ fn offer_profile(components: super::Components) -> oink_network::negotiation::Of
     if !components.trail {
         removed.push("oink.input.trail/1");
     }
-    if !components.companions {
+    if !components.projection {
         removed.extend([
             "oink.layout.projection/1",
             "oink.layout.preview/1",
             "oink.layout.topology/1",
-            "oink.notify/1",
-            "oink.notify.microphone/1",
-            "oink.power/1",
         ]);
+    }
+    if !components.companions {
+        removed.extend(["oink.notify/1", "oink.notify.microphone/1", "oink.power/1"]);
     }
     if !components.pairing {
         removed.push("oink.pairing/1");

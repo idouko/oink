@@ -51,8 +51,10 @@ pub(crate) struct Components {
     /// Clipboard, drag and drop, file cache and Cloud Files.
     pub content: bool,
     pub audio: bool,
-    /// Layout projection/preview, layout profiles, notifications.
+    /// Desktop companions: notifications and power owners.
     pub companions: bool,
+    /// Layout projection/preview, where the platform provides a renderer.
+    pub projection: bool,
     /// Wallpaper thumbnails for the shared layout. Kept separate from the
     /// desktop-only companions so a phone can publish its wallpaper without
     /// installing projection, notifications or power owners.
@@ -76,6 +78,7 @@ impl Profile {
                 content: true,
                 audio: true,
                 companions: true,
+                projection: true,
                 wallpaper: true,
                 trail: true,
                 layout_profiles: true,
@@ -87,6 +90,7 @@ impl Profile {
                 content: false,
                 audio: false,
                 companions: false,
+                projection: false,
                 wallpaper: false,
                 trail: false,
                 layout_profiles: false,
@@ -97,8 +101,9 @@ impl Profile {
             Self::Android => Components {
                 content: true,
                 audio: false,
-                // No layout projection or desktop notifications on a phone.
+                // No desktop notifications or power owners on a phone.
                 companions: false,
+                projection: true,
                 wallpaper: true,
                 trail: true,
                 layout_profiles: true,

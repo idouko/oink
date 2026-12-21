@@ -44,6 +44,7 @@ import java.util.List;
 public class OinkTrailOverlayService extends Service {
     private static final int PORT = 47840;
     private static final int CURSOR_PORT = 47841;
+    private static final int PROJECTION_PORT = 47842;
     private static final int MAX_LAYERS = 8;
     private static final int MAX_SIDE = 4096;
     private static final long MAX_PIXELS = 4_000_000L;
@@ -56,6 +57,8 @@ public class OinkTrailOverlayService extends Service {
     private final Object overlayLock = new Object();
     private Frame pendingFrame;
     private boolean frameScheduled;
+    private Frame pendingProjectionFrame;
+    private boolean projectionScheduled;
     private float pendingCursorX;
     private float pendingCursorY;
     private boolean pendingCursorVisible = true;
@@ -66,6 +69,8 @@ public class OinkTrailOverlayService extends Service {
     private ServerSocket serverSocket;
     private Thread cursorThread;
     private ServerSocket cursorServerSocket;
+    private Thread projectionThread;
+    private ServerSocket projectionServerSocket;
 
     @Override
     public void onCreate() {
@@ -99,6 +104,8 @@ public class OinkTrailOverlayService extends Service {
         acceptThread.start();
         cursorThread = new Thread(this::acceptCursorLoop, "oink-cursor-overlay");
         cursorThread.start();
+        projectionThread = new Thread(this::acceptProjectionLoop, "oink-projection-overlay");
+        projectionThread.start();
     }
 
     private int overlayType() {
@@ -137,7 +144,7 @@ public class OinkTrailOverlayService extends Service {
             while (running) {
                 try (Socket socket = server.accept()) {
                     socket.setTcpNoDelay(true);
-                    handle(socket);
+                    handle(socket, false);
                 } catch (Exception ignored) {
                     if (!running) {
                         break;
@@ -148,13 +155,13 @@ public class OinkTrailOverlayService extends Service {
         }
     }
 
-    private void handle(Socket socket) {
+    private void handle(Socket socket, boolean projection) {
         try {
             DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             while (running) {
                 int count = in.readInt();
                 if (count == 0) {
-                    postLayers(Collections.emptyList(), SystemClock.uptimeMillis());
+                    postLayers(Collections.emptyList(), SystemClock.uptimeMillis(), projection);
                     continue;
                 }
                 if (count < 0 || count > MAX_LAYERS) {
@@ -180,10 +187,10 @@ public class OinkTrailOverlayService extends Service {
                         byte[] pixels = new byte[width * height * 4];
                         in.readFully(pixels);
                         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                        // The node sends premultiplied 0xAARRGGBB u32 values in
-                        // native byte order, which is already the layout of an
-                        // ARGB_8888 Bitmap. Copying the buffer avoids a
-                        // per-pixel Java conversion on every frame.
+                        // The node sends premultiplied ARGB pixels with R/B
+                        // swapped on the wire, so these bytes are already in the
+                        // RGBA memory layout of an ARGB_8888 Bitmap. Copying the
+                        // buffer avoids a per-pixel Java conversion on every frame.
                         bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(pixels));
                         RectF dest = new RectF(
                                 (float) x * scale,
@@ -196,9 +203,29 @@ public class OinkTrailOverlayService extends Service {
                     recycle(layers);
                     throw e;
                 }
-                postLayers(layers, SystemClock.uptimeMillis());
+                postLayers(layers, SystemClock.uptimeMillis(), projection);
             }
         } catch (EOFException ignored) {
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void acceptProjectionLoop() {
+        try {
+            ServerSocket server = new ServerSocket();
+            server.setReuseAddress(true);
+            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), PROJECTION_PORT));
+            projectionServerSocket = server;
+            while (running) {
+                try (Socket socket = server.accept()) {
+                    socket.setTcpNoDelay(true);
+                    handle(socket, true);
+                } catch (Exception ignored) {
+                    if (!running) {
+                        break;
+                    }
+                }
+            }
         } catch (Exception ignored) {
         }
     }
@@ -241,28 +268,46 @@ public class OinkTrailOverlayService extends Service {
         }
     }
 
-    private void postLayers(List<Layer> layers, long receivedAt) {
+    private void postLayers(List<Layer> layers, long receivedAt, boolean projection) {
         List<Layer> dropped = null;
         synchronized (overlayLock) {
-            if (pendingFrame != null) {
-                dropped = pendingFrame.layers;
-            }
-            pendingFrame = new Frame(layers, receivedAt);
-            if (frameScheduled) {
-                // A UI-thread flush is already queued. It will paint the newest
-                // frame, so discard the older pending one instead of building
-                // an unbounded queue of stale frames.
-                if (dropped != null) {
-                    recycle(dropped);
+            if (projection) {
+                if (pendingProjectionFrame != null) {
+                    dropped = pendingProjectionFrame.layers;
                 }
-                return;
+                pendingProjectionFrame = new Frame(layers, receivedAt);
+                if (projectionScheduled) {
+                    if (dropped != null) {
+                        recycle(dropped);
+                    }
+                    return;
+                }
+                projectionScheduled = true;
+            } else {
+                if (pendingFrame != null) {
+                    dropped = pendingFrame.layers;
+                }
+                pendingFrame = new Frame(layers, receivedAt);
+                if (frameScheduled) {
+                    // A UI-thread flush is already queued. It will paint the newest
+                    // frame, so discard the older pending one instead of building
+                    // an unbounded queue of stale frames.
+                    if (dropped != null) {
+                        recycle(dropped);
+                    }
+                    return;
+                }
+                frameScheduled = true;
             }
-            frameScheduled = true;
         }
         if (dropped != null) {
             recycle(dropped);
         }
-        uiHandler.post(this::flushFrame);
+        if (projection) {
+            uiHandler.post(this::flushProjection);
+        } else {
+            uiHandler.post(this::flushFrame);
+        }
     }
 
     private void flushFrame() {
@@ -284,6 +329,27 @@ public class OinkTrailOverlayService extends Service {
             Log.w(TAG, "overlay frame waited " + waited + "ms before rendering");
         }
         view.setLayers(next.layers);
+    }
+
+    private void flushProjection() {
+        Frame next;
+        synchronized (overlayLock) {
+            projectionScheduled = false;
+            next = pendingProjectionFrame;
+            pendingProjectionFrame = null;
+        }
+        if (next == null) {
+            return;
+        }
+        if (view == null || !running) {
+            recycle(next.layers);
+            return;
+        }
+        long waited = SystemClock.uptimeMillis() - next.receivedAt;
+        if (waited > 50) {
+            Log.w(TAG, "projection frame waited " + waited + "ms before rendering");
+        }
+        view.setProjectionLayers(next.layers);
     }
 
     private void postCursor(float x, float y, boolean visible) {
@@ -334,6 +400,12 @@ public class OinkTrailOverlayService extends Service {
             }
         } catch (Exception ignored) {
         }
+        try {
+            if (projectionServerSocket != null) {
+                projectionServerSocket.close();
+            }
+        } catch (Exception ignored) {
+        }
         if (windowManager != null && view != null) {
             try {
                 windowManager.removeView(view);
@@ -343,14 +415,22 @@ public class OinkTrailOverlayService extends Service {
         if (view != null) {
             recycle(view.layers);
             view.layers = Collections.emptyList();
+            recycle(view.projectionLayers);
+            view.projectionLayers = Collections.emptyList();
         }
         List<Layer> pending;
+        List<Layer> pendingProjection;
         synchronized (overlayLock) {
             pending = pendingFrame == null ? null : pendingFrame.layers;
             pendingFrame = null;
+            pendingProjection = pendingProjectionFrame == null ? null : pendingProjectionFrame.layers;
+            pendingProjectionFrame = null;
         }
         if (pending != null) {
             recycle(pending);
+        }
+        if (pendingProjection != null) {
+            recycle(pendingProjection);
         }
         super.onDestroy();
     }
@@ -362,6 +442,7 @@ public class OinkTrailOverlayService extends Service {
 
     static class TrailView extends View {
         List<Layer> layers = Collections.emptyList();
+        List<Layer> projectionLayers = Collections.emptyList();
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint cursorFill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint cursorStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -382,6 +463,13 @@ public class OinkTrailOverlayService extends Service {
         void setLayers(List<Layer> next) {
             List<Layer> old = layers;
             layers = next;
+            recycle(old);
+            invalidate();
+        }
+
+        void setProjectionLayers(List<Layer> next) {
+            List<Layer> old = projectionLayers;
+            projectionLayers = next;
             recycle(old);
             invalidate();
         }
@@ -408,6 +496,9 @@ public class OinkTrailOverlayService extends Service {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            for (Layer layer : projectionLayers) {
+                canvas.drawBitmap(layer.bitmap, null, layer.dest, paint);
+            }
             for (Layer layer : layers) {
                 // The node sends cell-resolution bitmaps; scale them here so
                 // the frame is smaller and the upload stays cheap.
